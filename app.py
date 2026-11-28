@@ -47,8 +47,8 @@ def login():
                 session.update(user_id=user["user_id"], username=user["username"], role=user["role"])
                 return redirect(url_for("dashboard"))
             flash("Invalid username or password.", "danger")
-        except mysql.connector.Error:
-            flash("Database connection failed. Check .env and import schema.sql.", "danger")
+        except mysql.connector.Error as error:
+            flash(f"Database connection failed: {error.msg}", "danger")
     return render_template("login.html")
 
 @app.get("/logout")
@@ -68,9 +68,9 @@ def dashboard():
         appointments = query("""SELECT p.name patient_name,d.name doctor_name,a.appointment_at,a.status
             FROM appointment a JOIN patient p ON p.patient_id=a.patient_id
             JOIN doctor d ON d.doctor_id=a.doctor_id ORDER BY a.appointment_at DESC LIMIT 8""")
-    except mysql.connector.Error:
+    except mysql.connector.Error as error:
         counts, appointments = {}, []
-        flash("Database connection failed. Check your configuration.", "danger")
+        flash(f"Database connection failed: {error.msg}", "danger")
     return render_template("dashboard.html", counts=counts, appointments=appointments)
 
 @app.route("/patients", methods=["GET", "POST"])
