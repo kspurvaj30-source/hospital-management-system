@@ -24,10 +24,10 @@ A Flask and MySQL web application for managing patients, doctors, appointments, 
 6. Start the local site:
 
    ```powershell
-   .\.venv\Scripts\flask.exe --app app run --host 127.0.0.1 --port 8000 --no-reload
+   .\.venv\Scripts\flask.exe --app app run --host 127.0.0.1 --port 5055 --no-reload
    ```
 
-7. Open `http://127.0.0.1:8000` in the browser address bar.
+7. Open `http://127.0.0.1:5055` in the browser address bar.
 
 If MySQL reports `Access denied for user 'root'@'localhost'`, verify that
 `DB_PASSWORD` matches the configured local MySQL account before running the app.
