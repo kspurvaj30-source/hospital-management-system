@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Create account - MediCore{% endblock %}
+{% block content %}
+<section class="login">
+  <p>HOSPITAL MANAGEMENT SYSTEM</p>
+  <h2>Create an account</h2>
+  <form method="post">
+    <label>Username<input name="username" minlength="3" required autofocus></label>
+    <label>Password<input name="password" type="password" minlength="6" required></label>
+    <label>Confirm password<input name="confirmation" type="password" minlength="6" required></label>
+    <button>Create account</button>
+  </form>
+  <small>New accounts are registered as Receptionist accounts. <a href="{{ url_for('login') }}">Back to sign in</a></small>
+</section>
+{% endblock %}

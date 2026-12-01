@@ -1,18 +1,46 @@
 import os
 from datetime import datetime
 from functools import wraps
+from pathlib import Path
 import mysql.connector
 from flask import Flask, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
+
+LOCAL_ENV = {}
+
+
+def load_local_env():
+    """Load simple KEY=VALUE settings from the local, ignored .env file."""
+    env_path = Path(__file__).with_name(".env")
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        LOCAL_ENV[key] = value.strip().strip('"').strip("'")
+        # A blank inherited value should not override the local .env setting.
+        if not os.getenv(key):
+            os.environ[key] = LOCAL_ENV[key]
+
+
+def setting(key, default=""):
+    """Prefer a non-empty environment variable, otherwise use local .env."""
+    return os.getenv(key) or LOCAL_ENV.get(key, default)
+
+
+load_local_env()
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "development-only-change-me")
+app.config["SECRET_KEY"] = setting("SECRET_KEY", "development-only-change-me")
 
 def db():
     return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "localhost"), port=int(os.getenv("DB_PORT", "3306")),
-        user=os.getenv("DB_USER", "root"), password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "hospital_management_system"))
+        host=setting("DB_HOST", "localhost"), port=int(setting("DB_PORT", "3306")),
+        user=setting("DB_USER", "root"), password=setting("DB_PASSWORD"),
+        database=setting("DB_NAME", "hospital_management_system"))
 
 def query(sql, values=(), one=False, commit=False):
     connection = db()
@@ -50,6 +78,37 @@ def login():
         except mysql.connector.Error as error:
             flash(f"Database connection failed: {error.msg}", "danger")
     return render_template("login.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirmation = request.form.get("confirmation", "")
+
+        if len(username) < 3:
+            flash("Username must contain at least 3 characters.", "danger")
+        elif len(password) < 6:
+            flash("Password must contain at least 6 characters.", "danger")
+        elif password != confirmation:
+            flash("Passwords do not match.", "danger")
+        else:
+            try:
+                if query("SELECT user_id FROM app_user WHERE username=%s", (username,), one=True):
+                    flash("That username is already registered.", "danger")
+                else:
+                    query(
+                        "INSERT INTO app_user (username, password_hash, role) VALUES (%s, %s, 'Receptionist')",
+                        (username, generate_password_hash(password)),
+                        commit=True,
+                    )
+                    flash("Account created. Please sign in.", "success")
+                    return redirect(url_for("login"))
+            except mysql.connector.Error as error:
+                flash(f"Database connection failed: {error.msg}", "danger")
+    return render_template("register.html")
+
 
 @app.get("/logout")
 def logout():
@@ -93,8 +152,12 @@ def appointments():
     patient_list = query("SELECT patient_id,name FROM patient ORDER BY name")
     doctor_list = query("SELECT doctor_id,name,specialization FROM doctor ORDER BY name")
     if request.method == "POST":
-        query("INSERT INTO appointment(patient_id,doctor_id,appointment_at,notes) VALUES(%s,%s,%s,%s)",
-              (request.form["patient_id"], request.form["doctor_id"], datetime.fromisoformat(request.form["appointment_at"]), request.form.get("notes")), commit=True)
+        status = request.form.get("status", "Scheduled")
+        if status not in {"Pending", "Scheduled", "Completed"}:
+            flash("Choose a valid appointment status.", "danger")
+            return redirect(url_for("appointments"))
+        query("INSERT INTO appointment(patient_id,doctor_id,appointment_at,status,notes) VALUES(%s,%s,%s,%s,%s)",
+              (request.form["patient_id"], request.form["doctor_id"], datetime.fromisoformat(request.form["appointment_at"]), status, request.form.get("notes")), commit=True)
         flash("Appointment booked.", "success")
         return redirect(url_for("appointments"))
     records = query("""SELECT p.name patient_name,d.name doctor_name,a.appointment_at,a.status

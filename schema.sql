@@ -20,7 +20,7 @@ CREATE TABLE appointment (
   appointment_id INT AUTO_INCREMENT PRIMARY KEY,
   patient_id INT NOT NULL, doctor_id INT NOT NULL,
   appointment_at DATETIME NOT NULL,
-  status ENUM('Scheduled','Completed','Cancelled') NOT NULL DEFAULT 'Scheduled',
+  status ENUM('Pending','Scheduled','Completed','Cancelled') NOT NULL DEFAULT 'Scheduled',
   notes VARCHAR(255),
   FOREIGN KEY (patient_id) REFERENCES patient(patient_id),
   FOREIGN KEY (doctor_id) REFERENCES doctor(doctor_id)

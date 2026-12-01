@@ -14,7 +14,12 @@ A Flask and MySQL web application for managing patients, doctors, appointments, 
 1. Import schema.sql into MySQL.
 2. Copy .env.example to .env and enter database credentials.
 3. Run pip install -r requirements.txt.
-4. Set `DB_PASSWORD` to your local MySQL password.
+4. Run the connection setup tool and enter your MySQL password privately:
+
+   ```powershell
+   .\.venv\Scripts\python.exe configure_database.py
+   ```
+
 5. Create an `app_user` account with a Werkzeug password hash:
 
    ```powershell
